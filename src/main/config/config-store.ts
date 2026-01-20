@@ -132,6 +132,7 @@ class ConfigStore {
       openaiMode: this.store.get('openaiMode'),
       claudeCodePath: this.store.get('claudeCodePath'),
       defaultWorkdir: this.store.get('defaultWorkdir'),
+      maxCallsPerMinute: this.store.get('maxCallsPerMinute'),
       isConfigured: this.store.get('isConfigured'),
     };
   }
