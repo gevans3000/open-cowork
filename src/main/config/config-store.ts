@@ -6,25 +6,28 @@ import { log } from '../utils/logger';
  */
 export interface AppConfig {
   // API Provider
-  provider: 'openrouter' | 'anthropic' | 'custom' | 'openai';
-  
+  provider: 'openrouter' | 'anthropic' | 'custom' | 'openai' | 'mistral';
+
   // API credentials
   apiKey: string;
   baseUrl?: string;
   customProtocol?: 'anthropic' | 'openai';
-  
+
   // Model selection
   model: string;
 
   // OpenAI API mode
   openaiMode: 'responses' | 'chat';
-  
+
   // Optional: Claude Code CLI path override
   claudeCodePath?: string;
-  
+
   // Optional: Default working directory
   defaultWorkdir?: string;
-  
+
+  // Rate Limiting
+  maxCallsPerMinute?: number;
+
   // First run flag
   isConfigured: boolean;
 }
@@ -38,6 +41,7 @@ const defaultConfig: AppConfig = {
   openaiMode: 'responses',
   claudeCodePath: '',
   defaultWorkdir: '',
+  maxCallsPerMinute: undefined,
   isConfigured: false,
 };
 
@@ -49,6 +53,7 @@ export const PROVIDER_PRESETS = {
     models: [
       { id: 'anthropic/claude-sonnet-4.5', name: 'Claude Sonnet 4.5' },
       { id: 'anthropic/claude-sonnet-4', name: 'Claude Sonnet 4' },
+      { id: 'xiaomi/mimo-v2-flash:free', name: 'Mimo2-free' },
       { id: 'moonshotai/kimi-k2-0905', name: 'Kimi K2' },
       { id: 'z-ai/glm-4.7', name: 'GLM-4.7' },
     ],
@@ -76,6 +81,18 @@ export const PROVIDER_PRESETS = {
     ],
     keyPlaceholder: 'sk-...',
     keyHint: '从 platform.openai.com 获取',
+  },
+  mistral: {
+    name: 'Mistral AI',
+    baseUrl: 'https://api.mistral.ai/v1',
+    models: [
+      { id: 'mistral-large-latest', name: 'Mistral Large' },
+      { id: 'mistral-small-latest', name: 'Mistral Small' },
+      { id: 'codestral-latest', name: 'Codestral' },
+      { id: 'mistralai/devstral-2512:free', name: 'Devstral 2512 (Free)' },
+    ],
+    keyPlaceholder: 'sk-...',
+    keyHint: '从 console.mistral.ai 获取',
   },
   custom: {
     name: '更多模型',
@@ -162,7 +179,7 @@ class ConfigStore {
    */
   applyToEnv(): void {
     const config = this.getAll();
-    
+
     // Clear all API-related env vars first to ensure clean state when switching providers
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.ANTHROPIC_AUTH_TOKEN;
@@ -173,9 +190,10 @@ class ConfigStore {
     delete process.env.OPENAI_BASE_URL;
     delete process.env.OPENAI_MODEL;
     delete process.env.OPENAI_API_MODE;
-    
+
     const useOpenAI =
       config.provider === 'openai' ||
+      config.provider === 'mistral' ||
       (config.provider === 'custom' && config.customProtocol === 'openai');
 
     if (useOpenAI) {
@@ -213,7 +231,7 @@ class ConfigStore {
         process.env.ANTHROPIC_DEFAULT_SONNET_MODEL = config.model;
       }
     }
-    
+
     // Only set CLAUDE_CODE_PATH if the configured path actually exists
     // This allows auto-detection to work when the configured path is invalid
     if (config.claudeCodePath) {
@@ -226,11 +244,11 @@ class ConfigStore {
         // Don't set the env var, let auto-detection find it
       }
     }
-    
+
     if (config.defaultWorkdir) {
       process.env.COWORK_WORKDIR = config.defaultWorkdir;
     }
-    
+
     log('[Config] Applied env vars for provider:', config.provider, {
       ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY ? '✓ Set' : '(empty/unset)',
       ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_AUTH_TOKEN ? '✓ Set' : '(empty/unset)',

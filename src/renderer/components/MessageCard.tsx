@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
@@ -45,9 +45,8 @@ export function MessageCard({ message, isStreaming }: MessageCardProps) {
       {isUser ? (
         // User message - compact styling with smaller padding and radius
         <div
-          className={`message-user px-4 py-2.5 max-w-[80%] break-words ${
-            isQueued ? 'opacity-70 border-dashed' : ''
-          } ${isCancelled ? 'opacity-60' : ''}`}
+          className={`message-user px-4 py-2.5 max-w-[80%] break-words ${isQueued ? 'opacity-70 border-dashed' : ''
+            } ${isCancelled ? 'opacity-60' : ''}`}
         >
           {isQueued && (
             <div className="mb-1 flex items-center gap-1 text-[11px] text-text-muted">
@@ -299,7 +298,7 @@ function ToolUseBlock({ block }: { block: ToolUseContent }) {
       }
       return `Using MCP tool`;
     }
-    
+
     const titles: Record<string, string> = {
       'Bash': 'Running command',
       'Read': 'Reading file',
@@ -327,30 +326,27 @@ function ToolUseBlock({ block }: { block: ToolUseContent }) {
   const mcpServerName = isMCPTool ? block.name.match(/^mcp__(.+?)__/)?.[1] : null;
 
   return (
-    <div className={`rounded-xl border overflow-hidden bg-surface ${
-      isMCPTool ? 'border-purple-500/30 bg-gradient-to-br from-purple-500/5 to-transparent' : 'border-border'
-    }`}>
+    <div className={`rounded-xl border overflow-hidden bg-surface ${isMCPTool ? 'border-purple-500/30 bg-gradient-to-br from-purple-500/5 to-transparent' : 'border-border'
+      }`}>
       <button
         onClick={() => setExpanded(!expanded)}
-        className={`w-full px-4 py-3 flex items-center gap-3 transition-colors ${
-          isMCPTool 
-            ? 'bg-purple-500/10 hover:bg-purple-500/20' 
+        className={`w-full px-4 py-3 flex items-center gap-3 transition-colors ${isMCPTool
+            ? 'bg-purple-500/10 hover:bg-purple-500/20'
             : 'bg-surface-muted hover:bg-surface-active'
-        }`}
+          }`}
       >
-        <div className={`w-6 h-6 rounded-lg flex items-center justify-center ${
-          isMCPTool 
-            ? 'bg-purple-500/20' 
+        <div className={`w-6 h-6 rounded-lg flex items-center justify-center ${isMCPTool
+            ? 'bg-purple-500/20'
             : 'bg-accent-muted'
-        }`}>
+          }`}>
           {isMCPTool ? (
             <Plug className="w-3.5 h-3.5 text-purple-500" />
           ) : (
-          <Terminal className="w-3.5 h-3.5 text-accent" />
+            <Terminal className="w-3.5 h-3.5 text-accent" />
           )}
         </div>
         <div className="flex-1 text-left">
-        <span className="font-medium text-sm text-text-primary">{getToolTitle(block.name)}</span>
+          <span className="font-medium text-sm text-text-primary">{getToolTitle(block.name)}</span>
           {isMCPTool && mcpServerName && (
             <span className="ml-2 px-1.5 py-0.5 text-xs rounded bg-purple-500/20 text-purple-500">
               {mcpServerName}
@@ -457,7 +453,7 @@ function TodoWriteBlock({ block }: { block: ToolUseContent }) {
 
       {/* Progress bar */}
       <div className="h-0.5 bg-surface-muted">
-        <div 
+        <div
           className="h-full bg-gradient-to-r from-blue-500 to-accent transition-all duration-500"
           style={{ width: `${progress}%` }}
         />
@@ -467,11 +463,10 @@ function TodoWriteBlock({ block }: { block: ToolUseContent }) {
       {expanded && (
         <div className="p-3 space-y-1">
           {todos.map((todo, index) => (
-            <div 
+            <div
               key={todo.id || index}
-              className={`flex items-start gap-2.5 px-2 py-1.5 rounded-lg transition-colors ${
-                todo.status === 'in_progress' ? 'bg-accent/5' : ''
-              }`}
+              className={`flex items-start gap-2.5 px-2 py-1.5 rounded-lg transition-colors ${todo.status === 'in_progress' ? 'bg-accent/5' : ''
+                }`}
             >
               <div className="mt-0.5 flex-shrink-0">
                 {getStatusIcon(todo.status)}
@@ -496,14 +491,14 @@ function AskUserQuestionBlock({ block }: { block: ToolUseContent }) {
 
   // Parse questions from input
   const questions: QuestionItem[] = (block.input as any)?.questions || [];
-  
+
   // Check if this question is the pending one (waiting for response)
   const isPending = pendingQuestion?.toolUseId === block.id;
   const isAnswered = submitted || !isPending;
 
   const handleOptionToggle = (questionIdx: number, label: string, multiSelect: boolean) => {
     if (isAnswered) return; // Don't allow changes after submission
-    
+
     setSelections(prev => {
       const current = prev[questionIdx] || [];
       if (multiSelect) {
@@ -520,7 +515,7 @@ function AskUserQuestionBlock({ block }: { block: ToolUseContent }) {
 
   const handleSubmit = () => {
     if (!pendingQuestion || submitted) return;
-    
+
     const answersJson = JSON.stringify(selections);
     console.log('[AskUserQuestionBlock] Submitting answer:', answersJson);
     respondToQuestion(pendingQuestion.questionId, answersJson);
@@ -571,40 +566,38 @@ function AskUserQuestionBlock({ block }: { block: ToolUseContent }) {
                 {q.header}
               </span>
             )}
-            
+
             {/* Question text */}
             <p className="text-text-primary font-medium text-sm">
               {q.question}
             </p>
-            
+
             {/* Options */}
             {q.options && q.options.length > 0 && (
               <div className="space-y-1.5 mt-2">
                 {q.options.map((option, optIdx) => {
                   const isSelected = (selections[qIdx] || []).includes(option.label);
                   const letter = getOptionLetter(optIdx);
-                  
+
                   return (
                     <button
                       key={optIdx}
                       onClick={() => handleOptionToggle(qIdx, option.label, q.multiSelect || false)}
                       disabled={isAnswered}
-                      className={`w-full p-3 rounded-lg border text-left transition-all ${
-                        isAnswered
+                      className={`w-full p-3 rounded-lg border text-left transition-all ${isAnswered
                           ? isSelected
                             ? 'border-accent/50 bg-accent/10 cursor-default'
                             : 'border-border-subtle bg-surface-muted cursor-default opacity-60'
                           : isSelected
                             ? 'border-accent bg-accent/10 hover:bg-accent/15'
                             : 'border-border-subtle bg-surface hover:border-border-default hover:bg-surface-muted'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <div className={`w-6 h-6 rounded flex items-center justify-center flex-shrink-0 text-xs font-semibold ${
-                          isSelected
+                        <div className={`w-6 h-6 rounded flex items-center justify-center flex-shrink-0 text-xs font-semibold ${isSelected
                             ? 'bg-accent text-white'
                             : 'bg-border-subtle text-text-secondary'
-                        }`}>
+                          }`}>
                           {isSelected ? <Check className="w-3.5 h-3.5" /> : letter}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -631,11 +624,10 @@ function AskUserQuestionBlock({ block }: { block: ToolUseContent }) {
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className={`w-full py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-all ${
-              canSubmit
+            className={`w-full py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-all ${canSubmit
                 ? 'bg-accent text-white hover:bg-accent-hover'
                 : 'bg-surface-muted text-text-muted cursor-not-allowed'
-            }`}
+              }`}
           >
             <Send className="w-4 h-4" />
             Submit Answers
@@ -782,9 +774,8 @@ function ToolResultBlock({ block, allBlocks, message }: { block: ToolResultConte
     <div className="rounded-xl border border-border overflow-hidden bg-surface">
       <button
         onClick={() => setExpanded(!expanded)}
-        className={`w-full px-4 py-3 flex items-center gap-3 transition-colors ${
-          block.isError ? 'bg-error/10 hover:bg-error/20' : 'bg-success/10 hover:bg-success/20'
-        }`}
+        className={`w-full px-4 py-3 flex items-center gap-3 transition-colors ${block.isError ? 'bg-error/10 hover:bg-error/20' : 'bg-success/10 hover:bg-success/20'
+          }`}
       >
         {block.isError ? (
           <AlertCircle className="w-5 h-5 text-error" />

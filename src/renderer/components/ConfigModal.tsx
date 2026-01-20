@@ -20,6 +20,7 @@ const FALLBACK_PRESETS: ProviderPresets = {
     models: [
       { id: 'anthropic/claude-sonnet-4.5', name: 'Claude Sonnet 4.5' },
       { id: 'anthropic/claude-sonnet-4', name: 'Claude Sonnet 4' },
+      { id: 'xiaomi/mimo-v2-flash:free', name: 'Mimo2-free' },
       { id: 'moonshotai/kimi-k2-0905', name: 'Kimi K2' },
       { id: 'z-ai/glm-4.7', name: 'GLM-4.7' },
     ],
@@ -48,6 +49,18 @@ const FALLBACK_PRESETS: ProviderPresets = {
     keyPlaceholder: 'sk-...',
     keyHint: '从 platform.openai.com 获取',
   },
+  mistral: {
+    name: 'Mistral AI',
+    baseUrl: 'https://api.mistral.ai/v1',
+    models: [
+      { id: 'mistral-large-latest', name: 'Mistral Large' },
+      { id: 'mistral-small-latest', name: 'Mistral Small' },
+      { id: 'codestral-latest', name: 'Codestral' },
+      { id: 'mistralai/devstral-2512:free', name: 'Devstral 2512 (Free)' },
+    ],
+    keyPlaceholder: 'sk-...',
+    keyHint: '从 console.mistral.ai 获取',
+  },
   custom: {
     name: '更多模型',
     baseUrl: 'https://open.bigmodel.cn/api/anthropic',
@@ -61,15 +74,16 @@ const FALLBACK_PRESETS: ProviderPresets = {
   },
 };
 
-const PROVIDER_LABELS: Record<'openrouter' | 'anthropic' | 'openai' | 'custom', string> = {
+const PROVIDER_LABELS: Record<'openrouter' | 'anthropic' | 'openai' | 'mistral' | 'custom', string> = {
   openrouter: 'OpenRouter',
   anthropic: 'Anthropic',
   openai: 'OpenAI',
+  mistral: 'Mistral AI',
   custom: 'Custom',
 };
 
 export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun }: ConfigModalProps) {
-  const [provider, setProvider] = useState<'openrouter' | 'anthropic' | 'custom' | 'openai'>('openrouter');
+  const [provider, setProvider] = useState<'openrouter' | 'anthropic' | 'custom' | 'openai' | 'mistral'>('openrouter');
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [customProtocol, setCustomProtocol] = useState<'anthropic' | 'openai'>('anthropic');
@@ -77,6 +91,7 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
   const [openaiMode, setOpenaiMode] = useState<'responses' | 'chat'>('responses');
   const [customModel, setCustomModel] = useState('');
   const [useCustomModel, setUseCustomModel] = useState(false);
+  const [maxCallsPerMinute, setMaxCallsPerMinute] = useState<number | ''>('');
   const [presets, setPresets] = useState<ProviderPresets | null>(
     isElectron ? null : FALLBACK_PRESETS
   );
@@ -123,6 +138,10 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
 
       // Mark initial load as complete
       setIsInitialLoad(false);
+
+      if (initialConfig.maxCallsPerMinute) {
+        setMaxCallsPerMinute(initialConfig.maxCallsPerMinute);
+      }
     }
   }, [initialConfig, presets]);
 
@@ -185,7 +204,7 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
 
     // Determine which model to use
     const finalModel = useCustomModel ? customModel.trim() : model;
-    
+
     if (!finalModel) {
       setError('请选择或输入模型名称');
       return;
@@ -211,7 +230,9 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
         baseUrl: resolvedBaseUrl || undefined,
         customProtocol,
         model: finalModel,
+
         openaiMode: resolvedOpenaiMode,
+        maxCallsPerMinute: maxCallsPerMinute === '' ? undefined : Number(maxCallsPerMinute),
       });
       setSuccess(true);
       setTimeout(() => {
@@ -263,16 +284,15 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
               <Server className="w-4 h-4" />
               API 提供商
             </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(['openrouter', 'anthropic', 'openai', 'custom'] as const).map((p) => (
+            <div className="grid grid-cols-5 gap-2">
+              {(['openrouter', 'anthropic', 'openai', 'mistral', 'custom'] as const).map((p) => (
                 <button
                   key={p}
                   onClick={() => setProvider(p)}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                    provider === p
-                      ? 'bg-accent text-white'
-                      : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
-                  }`}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${provider === p
+                    ? 'bg-accent text-white'
+                    : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
+                    }`}
                 >
                   {presets?.[p]?.name || PROVIDER_LABELS[p] || p}
                 </button>
@@ -313,11 +333,10 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
                   <button
                     key={mode.id}
                     onClick={() => setCustomProtocol(mode.id)}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                      customProtocol === mode.id
-                        ? 'bg-accent text-white'
-                        : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
-                    }`}
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${customProtocol === mode.id
+                      ? 'bg-accent text-white'
+                      : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
+                      }`}
                   >
                     {mode.label}
                   </button>
@@ -363,11 +382,10 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
               <button
                 type="button"
                 onClick={() => setUseCustomModel(!useCustomModel)}
-                className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md transition-all ${
-                  useCustomModel
-                    ? 'bg-accent-muted text-accent'
-                    : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
-                }`}
+                className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md transition-all ${useCustomModel
+                  ? 'bg-accent-muted text-accent'
+                  : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
+                  }`}
               >
                 <Edit3 className="w-3 h-3" />
                 {useCustomModel ? '使用预设' : '自定义'}
@@ -411,6 +429,38 @@ export function ConfigModal({ isOpen, onClose, onSave, initialConfig, isFirstRun
                 输入模型 ID，如 moonshotai/kimi-k2-0905、openai/gpt-4o 等
               </p>
             )}
+          </div>
+
+          {/* Rate Limit */}
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-text-primary">
+              <Cpu className="w-4 h-4" /> {/* Reusing CPU icon or find a better one if available */}
+              请求数限制 (每分钟)
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                min="1"
+                max="60"
+                value={maxCallsPerMinute}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '') {
+                    setMaxCallsPerMinute('');
+                  } else {
+                    const num = parseInt(val);
+                    if (!isNaN(num) && num >= 1 && num <= 60) {
+                      setMaxCallsPerMinute(num);
+                    }
+                  }
+                }}
+                placeholder="无限制 (默认)"
+                className="w-full px-4 py-3 rounded-xl bg-background border border-border text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all pl-4"
+              />
+            </div>
+            <p className="text-xs text-text-muted">
+              限制每分钟的最大 API 调用次数 (1-60)。留空表示无限制。
+            </p>
           </div>
 
           {/* Error Message */}

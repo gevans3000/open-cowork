@@ -230,7 +230,7 @@ export interface ExecutionContext {
 
 // App Config types
 export interface AppConfig {
-  provider: 'openrouter' | 'anthropic' | 'custom' | 'openai';
+  provider: 'openrouter' | 'anthropic' | 'custom' | 'openai' | 'mistral';
   apiKey: string;
   baseUrl?: string;
   customProtocol?: 'anthropic' | 'openai';
@@ -239,6 +239,7 @@ export interface AppConfig {
   claudeCodePath?: string;
   defaultWorkdir?: string;
   isConfigured: boolean;
+  maxCallsPerMinute?: number;
 }
 
 export interface ProviderPreset {
@@ -254,6 +255,7 @@ export interface ProviderPresets {
   anthropic: ProviderPreset;
   custom: ProviderPreset;
   openai: ProviderPreset;
+  mistral: ProviderPreset;
 }
 
 // MCP types

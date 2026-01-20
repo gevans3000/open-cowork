@@ -103,11 +103,10 @@ export function SettingsPanel({ isOpen, onClose, initialTab = 'api' }: SettingsP
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-colors active:scale-[0.98] ${
-                  activeTab === tab.id
-                    ? 'bg-accent/10 text-accent'
-                    : 'hover:bg-surface-active text-text-secondary hover:text-text-primary'
-                }`}
+                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-colors active:scale-[0.98] ${activeTab === tab.id
+                  ? 'bg-accent/10 text-accent'
+                  : 'hover:bg-surface-active text-text-secondary hover:text-text-primary'
+                  }`}
               >
                 <tab.icon className="w-5 h-5 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
@@ -162,13 +161,14 @@ export function SettingsPanel({ isOpen, onClose, initialTab = 'api' }: SettingsP
 // ==================== API Settings Tab (Full version from ConfigModal) ====================
 
 function APISettingsTab() {
-  const [provider, setProvider] = useState<'openrouter' | 'anthropic' | 'custom' | 'openai'>('openrouter');
+  const [provider, setProvider] = useState<'openrouter' | 'anthropic' | 'custom' | 'openai' | 'mistral'>('openrouter');
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [customProtocol, setCustomProtocol] = useState<'anthropic' | 'openai'>('anthropic');
   const [model, setModel] = useState('');
   const [customModel, setCustomModel] = useState('');
   const [useCustomModel, setUseCustomModel] = useState(false);
+  const [maxCallsPerMinute, setMaxCallsPerMinute] = useState<number | ''>('');
   const [presets, setPresets] = useState<ProviderPresets | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
@@ -188,7 +188,7 @@ function APISettingsTab() {
   // Handle provider change synchronously for immediate feedback
   const handleProviderChange = (newProvider: typeof provider) => {
     if (newProvider === provider || !presets) return;
-    
+
     const preset = presets[newProvider];
     if (preset) {
       // Batch state updates
@@ -215,7 +215,7 @@ function APISettingsTab() {
         window.electronAPI.config.getPresets(),
       ]);
       setPresets(prs);
-      
+
       if (cfg) {
         const newProvider = cfg.provider || 'openrouter';
         setProvider(newProvider);
@@ -224,15 +224,19 @@ function APISettingsTab() {
         const preset = prs?.[cfg.provider];
         setBaseUrl(cfg.baseUrl || preset?.baseUrl || '');
         setCustomProtocol(cfg.customProtocol || 'anthropic');
-        
+
         const isPresetModel = preset?.models.some((m: any) => m.id === cfg.model);
-        
+
         if (isPresetModel) {
           setModel(cfg.model || '');
           setUseCustomModel(false);
         } else if (cfg.model) {
           setUseCustomModel(true);
           setCustomModel(cfg.model);
+        }
+
+        if (cfg.maxCallsPerMinute) {
+          setMaxCallsPerMinute(cfg.maxCallsPerMinute);
         }
       }
     } catch (err) {
@@ -273,8 +277,10 @@ function APISettingsTab() {
         apiKey: apiKey.trim(),
         baseUrl: resolvedBaseUrl || undefined,
         customProtocol,
+
         model: finalModel,
         openaiMode: resolvedOpenaiMode,
+        maxCallsPerMinute: maxCallsPerMinute === '' ? undefined : Number(maxCallsPerMinute),
       });
       setSuccess(true);
       setTimeout(() => setSuccess(false), 2000);
@@ -304,17 +310,16 @@ function APISettingsTab() {
           <Server className="w-4 h-4" />
           API Provider
         </label>
-        <div className="grid grid-cols-3 gap-2">
-          {(['openrouter', 'anthropic', 'openai', 'custom'] as const).map((p) => (
+        <div className="grid grid-cols-5 gap-2">
+          {(['openrouter', 'anthropic', 'openai', 'mistral', 'custom'] as const).map((p) => (
             <button
               key={p}
               onClick={() => handleProviderChange(p)}
               disabled={isLoadingConfig}
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors active:scale-95 ${
-                provider === p
-                  ? 'bg-accent text-white'
-                  : 'bg-surface-hover text-text-secondary hover:bg-surface-active disabled:opacity-50'
-              }`}
+              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors active:scale-95 ${provider === p
+                ? 'bg-accent text-white'
+                : 'bg-surface-hover text-text-secondary hover:bg-surface-active disabled:opacity-50'
+                }`}
             >
               {presets?.[p]?.name || p}
             </button>
@@ -355,11 +360,10 @@ function APISettingsTab() {
               <button
                 key={mode.id}
                 onClick={() => setCustomProtocol(mode.id)}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors active:scale-95 ${
-                  customProtocol === mode.id
-                    ? 'bg-accent text-white'
-                    : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
-                }`}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors active:scale-95 ${customProtocol === mode.id
+                  ? 'bg-accent text-white'
+                  : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
+                  }`}
               >
                 {mode.label}
               </button>
@@ -405,11 +409,10 @@ function APISettingsTab() {
           <button
             type="button"
             onClick={() => setUseCustomModel(!useCustomModel)}
-            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md transition-colors active:scale-95 ${
-              useCustomModel
-                ? 'bg-accent-muted text-accent'
-                : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
-            }`}
+            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md transition-colors active:scale-95 ${useCustomModel
+              ? 'bg-accent-muted text-accent'
+              : 'bg-surface-hover text-text-secondary hover:bg-surface-active'
+              }`}
           >
             <Edit3 className="w-3 h-3" />
             {useCustomModel ? 'Use Preset' : 'Custom'}
@@ -449,19 +452,60 @@ function APISettingsTab() {
         )}
       </div>
 
+
+
+      {/* Rate Limit */}
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-text-primary">
+          <Settings className="w-4 h-4" />
+          Rate Limit (Calls per minute)
+        </label>
+        <div className="relative">
+          <input
+            type="number"
+            min="1"
+            max="60"
+            value={maxCallsPerMinute}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === '') {
+                setMaxCallsPerMinute('');
+              } else {
+                const num = parseInt(val);
+                if (!isNaN(num) && num >= 1 && num <= 60) {
+                  setMaxCallsPerMinute(num);
+                }
+              }
+            }}
+            placeholder="No limit (Default)"
+            className="w-full px-4 py-3 rounded-xl bg-background border border-border text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all pl-10"
+          />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
+            <Settings className="w-4 h-4" />
+          </div>
+        </div>
+        <p className="text-xs text-text-muted">
+          Limit the number of API calls per minute (1-60). Leave empty for no limit.
+        </p>
+      </div>
+
       {/* Error/Success Messages */}
-      {error && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-error/10 text-error text-sm">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          {error}
-        </div>
-      )}
-      {success && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-success/10 text-success text-sm">
-          <CheckCircle className="w-4 h-4 flex-shrink-0" />
-          Saved successfully!
-        </div>
-      )}
+      {
+        error && (
+          <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-error/10 text-error text-sm">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            {error}
+          </div>
+        )
+      }
+      {
+        success && (
+          <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-success/10 text-success text-sm">
+            <CheckCircle className="w-4 h-4 flex-shrink-0" />
+            Saved successfully!
+          </div>
+        )
+      }
 
       {/* Save Button */}
       <button
@@ -481,7 +525,7 @@ function APISettingsTab() {
           </>
         )}
       </button>
-    </div>
+    </div >
   );
 }
 
@@ -594,12 +638,11 @@ function CredentialsTab() {
               <div key={cred.id} className="rounded-xl border border-border bg-surface p-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                      cred.type === 'email' ? 'bg-blue-500/10 text-blue-500' :
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${cred.type === 'email' ? 'bg-blue-500/10 text-blue-500' :
                       cred.type === 'website' ? 'bg-green-500/10 text-green-500' :
-                      cred.type === 'api' ? 'bg-purple-500/10 text-purple-500' :
-                      'bg-gray-500/10 text-gray-500'
-                    }`}>
+                        cred.type === 'api' ? 'bg-purple-500/10 text-purple-500' :
+                          'bg-gray-500/10 text-gray-500'
+                      }`}>
                       {getTypeIcon(cred.type)}
                     </div>
                     <div>
@@ -988,7 +1031,7 @@ function ConnectorsTab() {
             servers.map((server) => {
               const status = getServerStatus(server.id);
               const serverTools = getServerTools(server.id);
-              
+
               return (
                 <ServerCard
                   key={server.id}
@@ -1027,16 +1070,15 @@ function ConnectorsTab() {
                 return (
                   <div
                     key={key}
-                    className={`p-3 rounded-lg border flex items-center gap-3 ${
-                      isAdded
-                        ? 'border-border bg-surface-muted opacity-60'
-                        : 'border-border bg-surface'
-                    }`}
+                    className={`p-3 rounded-lg border flex items-center gap-3 ${isAdded
+                      ? 'border-border bg-surface-muted opacity-60'
+                      : 'border-border bg-surface'
+                      }`}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-sm text-text-primary">{preset.name}</div>
                       <div className="text-xs text-text-muted mt-0.5 truncate">
-                        {preset.type === 'stdio' 
+                        {preset.type === 'stdio'
                           ? `${preset.command} ${preset.args?.join(' ') || ''}`
                           : preset.url || 'Remote server'
                         }
@@ -1129,15 +1171,14 @@ function ServerCard({
               )}
               {/* Chrome hint */}
               {server.name.toLowerCase().includes('chrome') && (
-                <div className={`text-xs px-2 py-1.5 rounded-lg ${
-                  isConnected 
-                    ? 'bg-success/10 text-success' 
-                    : server.enabled
-                      ? 'bg-amber-500/10 text-amber-600'
-                      : 'bg-blue-500/10 text-blue-600'
-                }`}>
-                  {isConnected 
-                    ? '✓ Connected to Chrome debug port (9222)' 
+                <div className={`text-xs px-2 py-1.5 rounded-lg ${isConnected
+                  ? 'bg-success/10 text-success'
+                  : server.enabled
+                    ? 'bg-amber-500/10 text-amber-600'
+                    : 'bg-blue-500/10 text-blue-600'
+                  }`}>
+                  {isConnected
+                    ? '✓ Connected to Chrome debug port (9222)'
                     : server.enabled
                       ? '⏳ Connecting...'
                       : '💡 A new Chrome debug window will open automatically if port is unavailable'
@@ -1160,7 +1201,7 @@ function ServerCard({
                   </span>
                 )}
               </div>
-              
+
               {/* Tools List */}
               {showTools && tools.length > 0 && (
                 <div className="mt-3 p-3 rounded-lg bg-surface-muted border border-border">
@@ -1192,11 +1233,10 @@ function ServerCard({
             <button
               onClick={onToggleEnabled}
               disabled={isLoading}
-              className={`p-2 rounded-lg transition-colors ${
-                server.enabled
-                  ? 'bg-success/10 text-success hover:bg-success/20'
-                  : 'bg-surface-muted text-text-muted hover:bg-surface-active'
-              }`}
+              className={`p-2 rounded-lg transition-colors ${server.enabled
+                ? 'bg-success/10 text-success hover:bg-success/20'
+                : 'bg-surface-muted text-text-muted hover:bg-surface-active'
+                }`}
               title={server.enabled ? 'Disable' : 'Enable'}
             >
               {server.enabled ? <Power className="w-4 h-4" /> : <PowerOff className="w-4 h-4" />}
@@ -1244,7 +1284,7 @@ function ServerForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    
+
     const config: MCPServerConfig = {
       id: server?.id || `mcp-${Date.now()}`,
       name: name.trim(),
@@ -1294,22 +1334,20 @@ function ServerForm({
           <button
             type="button"
             onClick={() => setType('stdio')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              type === 'stdio'
-                ? 'bg-accent text-white'
-                : 'bg-surface-muted text-text-secondary hover:bg-surface-active'
-            }`}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${type === 'stdio'
+              ? 'bg-accent text-white'
+              : 'bg-surface-muted text-text-secondary hover:bg-surface-active'
+              }`}
           >
             STDIO (Local)
           </button>
           <button
             type="button"
             onClick={() => setType('sse')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              type === 'sse'
-                ? 'bg-accent text-white'
-                : 'bg-surface-muted text-text-secondary hover:bg-surface-active'
-            }`}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${type === 'sse'
+              ? 'bg-accent text-white'
+              : 'bg-surface-muted text-text-secondary hover:bg-surface-active'
+              }`}
           >
             SSE (Remote)
           </button>

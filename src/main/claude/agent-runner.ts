@@ -19,7 +19,7 @@ let cachedShellEnv: NodeJS.ProcessEnv | null = null;
  */
 function getShellEnvironment(): NodeJS.ProcessEnv {
   const fnStart = Date.now();
-  
+
   if (cachedShellEnv) {
     log(`[ShellEnv] Returning cached env (0ms)`);
     return cachedShellEnv;
@@ -27,7 +27,7 @@ function getShellEnvironment(): NodeJS.ProcessEnv {
 
   const platform = process.platform;
   let shellPath = process.env.PATH || '';
-  
+
   log('[ShellEnv] Original PATH:', shellPath);
   log(`[ShellEnv] Starting shell PATH extraction...`);
 
@@ -40,14 +40,14 @@ function getShellEnvironment(): NodeJS.ProcessEnv {
         timeout: 5000,
       }).trim();
       log(`[ShellEnv] execSync took ${Date.now() - execStart}ms`);
-      
+
       if (shellEnvOutput) {
         shellPath = shellEnvOutput;
         log('[ShellEnv] Got PATH from login shell:', shellPath);
       }
     } catch (e) {
       logWarn('[ShellEnv] Failed to get PATH from login shell, using fallback');
-      
+
       // Add common paths as fallback
       const home = process.env.HOME || '';
       const fallbackPaths = [
@@ -61,7 +61,7 @@ function getShellEnvironment(): NodeJS.ProcessEnv {
         `${home}/.local/bin`,                   // pip user installs
         `${home}/.npm-global/bin`,              // npm global
       ];
-      
+
       // Expand nvm paths
       const nvmDir = path.join(home, '.nvm/versions/node');
       if (fs.existsSync(nvmDir)) {
@@ -72,7 +72,7 @@ function getShellEnvironment(): NodeJS.ProcessEnv {
           }
         } catch (e) { /* ignore */ }
       }
-      
+
       shellPath = [...fallbackPaths.filter(p => fs.existsSync(p) || p.includes('*')), shellPath].join(':');
     }
   }
@@ -81,7 +81,7 @@ function getShellEnvironment(): NodeJS.ProcessEnv {
     ...process.env,
     PATH: shellPath,
   };
-  
+
   log(`[ShellEnv] Total getShellEnvironment took ${Date.now() - fnStart}ms`);
   return cachedShellEnv;
 }
@@ -137,7 +137,7 @@ export class ClaudeAgentRunner {
 
     // Format tools list
     const serverSections = Array.from(toolsByServer.entries()).map(([serverName, tools]) => {
-      const toolsList = tools.map(tool => 
+      const toolsList = tools.map(tool =>
         `  - **${tool.name}**: ${tool.description}`
       ).join('\n');
       return `**${serverName}** (${tools.length} tools):\n${toolsList}`;
@@ -192,7 +192,7 @@ Use tool \`mcp__Chrome__click\` with arguments: { "selector": "button.submit" }
       };
 
       let sections: string[] = [];
-      
+
       if (emailCredentials.length > 0) {
         sections.push(`**Email Accounts (${emailCredentials.length}):**\n${emailCredentials.map(formatCredential).join('\n\n')}`);
       }
@@ -233,10 +233,10 @@ ${sections.join('\n\n')}
     // In development, skills are in the project's .claude/skills directory
     // In production, they're bundled with the app (in app.asar.unpacked for asarUnpack files)
     const appPath = app.getAppPath();
-    
+
     // For asarUnpack files, replace .asar with .asar.unpacked
     const unpackedPath = appPath.replace(/\.asar$/, '.asar.unpacked');
-    
+
     const possiblePaths = [
       // Development: relative to this file
       path.join(__dirname, '..', '..', '..', '.claude', 'skills'),
@@ -247,14 +247,14 @@ ${sections.join('\n\n')}
       // Alternative: in resources folder
       path.join(process.resourcesPath || '', 'skills'),
     ];
-    
+
     for (const p of possiblePaths) {
       if (fs.existsSync(p)) {
         log('[ClaudeAgentRunner] Found built-in skills at:', p);
         return p;
       }
     }
-    
+
     logWarn('[ClaudeAgentRunner] No built-in skills directory found');
     return '';
   }
@@ -264,7 +264,7 @@ ${sections.join('\n\n')}
    */
   private getAvailableSkillsPrompt(workingDir?: string): string {
     const skills: { name: string; description: string; skillMdPath: string }[] = [];
-    
+
     // 1. Check built-in skills (highest priority for reading)
     const builtinSkillsPath = this.getBuiltinSkillsPath();
     if (builtinSkillsPath && fs.existsSync(builtinSkillsPath)) {
@@ -283,7 +283,7 @@ ${sections.join('\n\n')}
                   description = descMatch[1];
                 }
               } catch (e) { /* ignore */ }
-              
+
               skills.push({
                 name: dir.name,
                 description,
@@ -296,7 +296,7 @@ ${sections.join('\n\n')}
         logError('[ClaudeAgentRunner] Error scanning built-in skills:', e);
       }
     }
-    
+
     // 2. Check project-level skills (in working directory)
     if (workingDir) {
       const projectSkillsPaths = [
@@ -304,7 +304,7 @@ ${sections.join('\n\n')}
         path.join(workingDir, '.skills'),
         path.join(workingDir, 'skills'),
       ];
-      
+
       for (const skillsDir of projectSkillsPaths) {
         if (fs.existsSync(skillsDir)) {
           try {
@@ -323,7 +323,7 @@ ${sections.join('\n\n')}
                       description = descMatch[1];
                     }
                   } catch (e) { /* ignore */ }
-                  
+
                   const skill = { name: dir.name, description, skillMdPath };
                   if (existingIdx >= 0) {
                     skills[existingIdx] = skill;
@@ -337,16 +337,16 @@ ${sections.join('\n\n')}
         }
       }
     }
-    
+
     if (skills.length === 0) {
       return '<available_skills>\nNo skills available.\n</available_skills>';
     }
-    
+
     // Format the skills list
-    const skillsList = skills.map(s => 
+    const skillsList = skills.map(s =>
       `- **${s.name}**: ${s.description}\n  SKILL.md path: ${s.skillMdPath}`
     ).join('\n');
-    
+
     return `<available_skills>
 The following skills are available. **CRITICAL**: Before starting any task that involves creating or editing files of these types, you MUST first read the corresponding SKILL.md file using the Read tool:
 
@@ -371,7 +371,7 @@ Then follow the workflow described in that file.
     const logFnTiming = (label: string) => {
       log(`[ClaudeCodePath] ${label}: ${Date.now() - fnStart}ms`);
     };
-    
+
     const platform = process.platform;
     const home = process.env.HOME || process.env.USERPROFILE || '';
 
@@ -423,12 +423,12 @@ Then follow the workflow described in that file.
         return bundledPath;
       }
     }
-    
+
     // 2. Try to find claude using shell with full environment (works with nvm, etc.)
     if (platform !== 'win32') {
       try {
         // Use login shell to get full PATH including nvm, etc.
-        const claudePath = execSync('/bin/bash -l -c "which claude"', { 
+        const claudePath = execSync('/bin/bash -l -c "which claude"', {
           encoding: 'utf-8',
           timeout: 5000,
         }).trim();
@@ -440,18 +440,18 @@ Then follow the workflow described in that file.
         log('[ClaudeAgentRunner] bash -l which failed, trying fallbacks');
       }
     }
-    
+
     // 3. Try npm root -g with shell environment
     logFnTiming('before npm root -g');
     if (platform !== 'win32') {
       try {
         const npmStart = Date.now();
-        const npmRoot = execSync('/bin/bash -l -c "npm root -g"', { 
+        const npmRoot = execSync('/bin/bash -l -c "npm root -g"', {
           encoding: 'utf-8',
           timeout: 5000,
         }).trim();
         log(`[ClaudeCodePath] npm root -g took ${Date.now() - npmStart}ms`);
-        
+
         const cliPath = path.join(npmRoot, '@anthropic-ai', 'claude-code', 'cli.js');
         if (fs.existsSync(cliPath)) {
           log('[ClaudeAgentRunner] Found claude-code via npm root:', cliPath);
@@ -463,10 +463,10 @@ Then follow the workflow described in that file.
       }
     }
     logFnTiming('after npm root -g');
-    
+
     // 4. Build list of possible system paths based on platform
     const possiblePaths: string[] = [];
-    
+
     if (platform === 'win32') {
       const appData = process.env.APPDATA || '';
       possiblePaths.push(
@@ -484,7 +484,7 @@ Then follow the workflow described in that file.
         path.join(home, 'Library/pnpm/global/5/node_modules/@anthropic-ai/claude-code/cli.js'),
         path.join(home, '.local/share/pnpm/global/5/node_modules/@anthropic-ai/claude-code/cli.js'),
       );
-      
+
       // Scan nvm versions directory for all installed node versions
       const nvmDir = path.join(home, '.nvm/versions/node');
       if (fs.existsSync(nvmDir)) {
@@ -499,7 +499,7 @@ Then follow the workflow described in that file.
           // Failed to read nvm directory
         }
       }
-      
+
       // fnm (Fast Node Manager)
       const fnmDir = path.join(home, 'Library/Application Support/fnm/node-versions');
       if (fs.existsSync(fnmDir)) {
@@ -521,7 +521,7 @@ Then follow the workflow described in that file.
         '/usr/local/lib/node_modules/@anthropic-ai/claude-code/cli.js',
         path.join(home, '.npm-global/lib/node_modules/@anthropic-ai/claude-code/cli.js'),
       );
-      
+
       // nvm on Linux
       const nvmDir = path.join(home, '.nvm/versions/node');
       if (fs.existsSync(nvmDir)) {
@@ -537,7 +537,7 @@ Then follow the workflow described in that file.
         }
       }
     }
-    
+
     // Check all possible paths
     for (const p of possiblePaths) {
       if (fs.existsSync(p)) {
@@ -545,7 +545,7 @@ Then follow the workflow described in that file.
         return p;
       }
     }
-    
+
     // Return empty string if not found - will show error to user
     logError('[ClaudeAgentRunner] Claude Code not found. Searched paths:', possiblePaths);
     return '';
@@ -556,14 +556,14 @@ Then follow the workflow described in that file.
     this.saveMessage = options.saveMessage;
     this.pathResolver = pathResolver;
     this.mcpManager = mcpManager;
-    
+
     log('[ClaudeAgentRunner] Initialized with claude-agent-sdk');
     log('[ClaudeAgentRunner] Skills enabled: settingSources=[user, project], Skill tool enabled');
     if (mcpManager) {
       log('[ClaudeAgentRunner] MCP support enabled');
     }
   }
-  
+
   /**
    * Get current model from environment variables
    * For OpenRouter, ANTHROPIC_DEFAULT_SONNET_MODEL is the key that controls model selection
@@ -595,9 +595,9 @@ Then follow the workflow described in that file.
     const logTiming = (label: string) => {
       log(`[TIMING] ${label}: ${Date.now() - startTime}ms`);
     };
-    
+
     logTiming('run() started');
-    
+
     const controller = new AbortController();
     this.activeControllers.set(session.id, controller);
 
@@ -619,7 +619,7 @@ Then follow the workflow described in that file.
       });
       logTiming('sendTraceStep (thinking)');
 
-      const workingDir = session.cwd ||  undefined;
+      const workingDir = session.cwd || undefined;
       log('[ClaudeAgentRunner] Working directory:', workingDir || '(none)');
 
       // Check if current user message includes images
@@ -661,15 +661,15 @@ Then follow the workflow described in that file.
       }
 
       logTiming('before getDefaultClaudeCodePath');
-      
+
       // Use query from @anthropic-ai/claude-agent-sdk
       const claudeCodePath = process.env.CLAUDE_CODE_PATH || this.getDefaultClaudeCodePath();
       log('[ClaudeAgentRunner] Claude Code path:', claudeCodePath);
       logTiming('after getDefaultClaudeCodePath');
-      
+
       // Check if Claude Code is found
       if (!claudeCodePath || !fs.existsSync(claudeCodePath)) {
-        const errorMsg = !claudeCodePath 
+        const errorMsg = !claudeCodePath
           ? 'Claude Code 未找到。请先安装: npm install -g @anthropic-ai/claude-code，或在设置中手动指定路径。'
           : `Claude Code 路径不存在: ${claudeCodePath}。请检查路径或在设置中重新配置。`;
         logError('[ClaudeAgentRunner]', errorMsg);
@@ -683,99 +683,99 @@ Then follow the workflow described in that file.
       // SANDBOX: Path validation function
       const isPathInsideWorkspace = (targetPath: string): boolean => {
         if (!targetPath) return true;
-        
+
         // If no working directory is set, deny all file access
         if (!workingDir) {
           return false;
         }
-        
+
         // Normalize paths for comparison
         const normalizedTarget = path.normalize(targetPath);
         const normalizedWorkdir = path.normalize(workingDir);
-        
+
         // Check if absolute path
         const isAbsolute = path.isAbsolute(normalizedTarget) || /^[A-Za-z]:/.test(normalizedTarget);
-        
+
         if (isAbsolute) {
           // Absolute path must be inside workingDir
           return normalizedTarget.toLowerCase().startsWith(normalizedWorkdir.toLowerCase());
         }
-        
+
         // Relative path - check for .. traversal
         if (normalizedTarget.includes('..')) {
           const resolved = path.resolve(workingDir, normalizedTarget);
           return resolved.toLowerCase().startsWith(normalizedWorkdir.toLowerCase());
         }
-        
+
         return true; // Relative path without .. is OK
       };
 
       // Extract paths from tool input
       const extractPathsFromInput = (toolName: string, input: Record<string, unknown>): string[] => {
         const paths: string[] = [];
-        
+
         // File tools
         if (input.path) paths.push(String(input.path));
         if (input.file_path) paths.push(String(input.file_path));
         if (input.filePath) paths.push(String(input.filePath));
         if (input.directory) paths.push(String(input.directory));
-        
+
         // Bash command - extract paths from command string
         if (toolName === 'Bash' && input.command) {
           const cmd = String(input.command);
-          
+
           // Extract Windows absolute paths (C:\... or D:\...)
           const winPaths = cmd.match(/[A-Za-z]:[\\\/][^\s;|&"'<>]*/g) || [];
           paths.push(...winPaths);
-          
+
           // Extract quoted paths
           const quotedPaths = cmd.match(/"([^"]+)"/g) || [];
           quotedPaths.forEach(p => paths.push(p.replace(/"/g, '')));
         }
-        
+
         return paths;
       };
 
       // Build options with resume support and SANDBOX via canUseTool
       const resumeId = this.sdkSessions.get(session.id);
-      
+
       // Build available skills section dynamically
       const availableSkillsPrompt = this.getAvailableSkillsPrompt(workingDir);
-      
+
       // Get current model from environment (re-read each time for config changes)
       const currentModel = this.getCurrentModel();
-      
+
       // Determine the .claude directory containing skills
       // SDK uses CLAUDE_CONFIG_DIR env var to locate .claude directory for skills discovery
       const builtinSkillsPath = this.getBuiltinSkillsPath();
-      const builtinClaudeDir = builtinSkillsPath 
+      const builtinClaudeDir = builtinSkillsPath
         ? path.dirname(builtinSkillsPath)  // Go up from .claude/skills to .claude
         : undefined;
-      
+
       log('[ClaudeAgentRunner] Built-in .claude dir:', builtinClaudeDir);
       log('[ClaudeAgentRunner] User working directory:', workingDir);
-      
+
       logTiming('before getShellEnvironment');
-      
+
       // Get shell environment with proper PATH (node, npm, etc.)
       // GUI apps on macOS don't inherit shell PATH, so we need to extract it
       const shellEnv = getShellEnvironment();
       logTiming('after getShellEnvironment');
-      
+
       // Build environment with:
       // 1. Shell environment (includes proper PATH with node/npm)
       // 2. CLAUDE_CONFIG_DIR for skills discovery
       const envWithSkills: NodeJS.ProcessEnv = {
         ...shellEnv,
-        ...(builtinClaudeDir && fs.existsSync(builtinClaudeDir) 
-          ? { CLAUDE_CONFIG_DIR: builtinClaudeDir } 
+        ...(builtinClaudeDir && fs.existsSync(builtinClaudeDir)
+          ? { CLAUDE_CONFIG_DIR: builtinClaudeDir }
           : {}),
       };
-      
+
       log('[ClaudeAgentRunner] PATH in env:', (envWithSkills.PATH || '').substring(0, 200) + '...');
-      
+
       logTiming('before building MCP servers config');
-      
+
       // Build MCP servers configuration for SDK
       // IMPORTANT: SDK uses tool names in format: mcp__<ServerKey>__<toolName>
       const mcpServers: Record<string, any> = {};
@@ -784,16 +784,16 @@ Then follow the workflow described in that file.
         const connectedServers = serverStatuses.filter(s => s.connected);
         log('[ClaudeAgentRunner] MCP server statuses:', JSON.stringify(serverStatuses));
         log('[ClaudeAgentRunner] Connected MCP servers:', connectedServers.length);
-        
+
         // Get MCP server configs from config store
         const { mcpConfigStore } = await import('../mcp/mcp-config-store');
         const allConfigs = mcpConfigStore.getEnabledServers();
         log('[ClaudeAgentRunner] Enabled MCP configs:', allConfigs.map(c => c.name));
-        
+
         for (const config of allConfigs) {
           // Use a simpler key without spaces to avoid issues
           const serverKey = config.name;
-          
+
           if (config.type === 'stdio') {
             mcpServers[serverKey] = {
               type: 'stdio',
@@ -813,11 +813,11 @@ Then follow the workflow described in that file.
             log(`[ClaudeAgentRunner] Added SSE MCP server: ${serverKey}`);
           }
         }
-        
+
         log('[ClaudeAgentRunner] Final mcpServers config:', JSON.stringify(mcpServers, null, 2));
       }
       logTiming('after building MCP servers config');
-      
+
       const queryOptions: any = {
         pathToClaudeCodeExecutable: claudeCodePath,
         cwd: workingDir,  // User's actual working directory
@@ -825,7 +825,7 @@ Then follow the workflow described in that file.
         maxTurns: 50,
         abortController: controller,
         env: envWithSkills,
-        
+
         // Pass MCP servers to SDK
         mcpServers: Object.keys(mcpServers).length > 0 ? mcpServers : undefined,
 
@@ -843,7 +843,7 @@ Then follow the workflow described in that file.
             env: actualEnv,
             signal,
           };
-          
+
           // If the command is 'node', try to find system Node.js first
           // Using Electron causes a visible "exec" icon in macOS menu bar
           if (command === 'node') {
@@ -852,7 +852,7 @@ Then follow the workflow described in that file.
             const systemNodePath = pathDirs
               .map(p => path.join(p, 'node'))
               .find(p => fs.existsSync(p));
-            
+
             if (systemNodePath) {
               // Use system Node.js - no Dock icon
               actualCommand = systemNodePath;
@@ -866,7 +866,7 @@ Then follow the workflow described in that file.
                 const electronPath = process.execPath.replace(/'/g, "'\\''");
                 const quotedArgs = args.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(' ');
                 const shellCommand = `ELECTRON_RUN_AS_NODE=1 '${electronPath}' ${quotedArgs}`;
-                
+
                 actualCommand = '/bin/bash';
                 actualArgs = ['-c', shellCommand];
                 // Don't pass ELECTRON_RUN_AS_NODE in env since it's in the shell command
@@ -879,12 +879,12 @@ Then follow the workflow described in that file.
                   ELECTRON_RUN_AS_NODE: '1',
                 };
               }
-              
+
               spawnOptions2.env = actualEnv;
               log('[ClaudeAgentRunner] System Node.js not found, using Electron as Node.js');
             }
           }
-          
+
           log('[ClaudeAgentRunner] Custom spawn:', actualCommand, actualArgs.slice(0, 2).join(' ').substring(0, 100), '...');
           log('[ClaudeAgentRunner] Process cwd:', spawnCwd);
 
@@ -892,14 +892,14 @@ Then follow the workflow described in that file.
 
           return childProcess;
         },
-        
+
         // Skills support: load from user and project .claude/skills/ directories
         settingSources: ['project', 'user'],
-        
+
         // Enable Skill tool along with other commonly used tools
         // MCP tools are automatically available through mcpServers configuration
         allowedTools: ['Skill', 'Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep', 'LS', 'WebFetch', 'WebSearch', 'TodoRead', 'TodoWrite', 'AskUserQuestion', 'Task'],
-        
+
         // System prompt: use Claude Code default + custom instructions
         systemPrompt: {
           type: 'preset',
@@ -1062,11 +1062,11 @@ Cowork mode includes **WebFetch** and **WebSearch** tools for retrieving web con
 1 Inform the user that the content is not accessible
 2 Offer alternative approaches that don't require fetching that specific content (e.g. suggesting the user access the content directly, or finding alternative sources)`
         },
-        
+
         // Use 'default' mode so canUseTool will be called for permission checks
         // 'bypassPermissions' skips canUseTool entirely!
         permissionMode: 'default',
-        
+
         // CRITICAL: canUseTool callback for HARD sandbox enforcement + AskUserQuestion handling
         canUseTool: async (
           toolName: string,
@@ -1074,7 +1074,7 @@ Cowork mode includes **WebFetch** and **WebSearch** tools for retrieving web con
           options: { signal: AbortSignal; toolUseID: string }
         ): Promise<PermissionResult> => {
           log(`[Sandbox] Checking tool: ${toolName}`, JSON.stringify(input));
-          
+
           // Special handling for AskUserQuestion - need to wait for user response
           if (toolName === 'AskUserQuestion') {
             const questionId = uuidv4();
@@ -1084,9 +1084,9 @@ Cowork mode includes **WebFetch** and **WebSearch** tools for retrieving web con
               options?: Array<{ label: string; description?: string }>;
               multiSelect?: boolean;
             }> || [];
-            
+
             log(`[AskUserQuestion] Sending ${questions.length} questions to UI`);
-            
+
             // Send questions to frontend
             this.sendToRenderer({
               type: 'question.request',
@@ -1097,20 +1097,20 @@ Cowork mode includes **WebFetch** and **WebSearch** tools for retrieving web con
                 questions,
               },
             });
-            
+
             // Wait for user's answers
             const answersJson = await new Promise<string>((resolve) => {
               this.pendingQuestions.set(questionId, { questionId, resolve });
-              
+
               // Handle abort
               options.signal.addEventListener('abort', () => {
                 this.pendingQuestions.delete(questionId);
                 resolve('{}'); // Return empty object on abort
               });
             });
-            
+
             log(`[AskUserQuestion] User answered:`, answersJson);
-            
+
             // Parse answers and build the answers object for SDK
             let answers: Record<number, string[]> = {};
             try {
@@ -1118,27 +1118,27 @@ Cowork mode includes **WebFetch** and **WebSearch** tools for retrieving web con
             } catch (e) {
               logError('[AskUserQuestion] Failed to parse answers:', e);
             }
-            
+
             // Build the updated input with answers in SDK format
             const updatedQuestions = questions.map((q, idx) => ({
               ...q,
               answer: answers[idx] || [],
             }));
-            
+
             return {
               behavior: 'allow',
-              updatedInput: { 
-                ...input, 
+              updatedInput: {
+                ...input,
                 questions: updatedQuestions,
                 answers, // Also include flat answers object
               },
             };
           }
-          
+
           // Extract all paths from input for sandbox validation
           const paths = extractPathsFromInput(toolName, input);
           log(`[Sandbox] Extracted paths:`, paths);
-          
+
           // Validate each path
           for (const p of paths) {
             if (!isPathInsideWorkspace(p)) {
@@ -1149,12 +1149,12 @@ Cowork mode includes **WebFetch** and **WebSearch** tools for retrieving web con
               };
             }
           }
-          
+
           log(`[Sandbox] ALLOWED: Tool ${toolName}`);
           return { behavior: 'allow', updatedInput: input };
         },
       };
-      
+
       if (resumeId) {
         queryOptions.resume = resumeId;
         log('[ClaudeAgentRunner] Resuming SDK session:', resumeId);
@@ -1162,194 +1162,268 @@ Cowork mode includes **WebFetch** and **WebSearch** tools for retrieving web con
       log('[ClaudeAgentRunner] Sandbox via canUseTool, workspace:', workingDir);
       logTiming('before query() call - SDK initialization starts');
 
+      // Rate Limiting Logic
+      const maxCallsPerMinuteStr = process.env.MAX_API_CALLS_PER_MINUTE;
+      if (maxCallsPerMinuteStr) {
+        const maxCalls = parseInt(maxCallsPerMinuteStr, 10);
+        if (!isNaN(maxCalls) && maxCalls > 0) {
+          // Initialize static storage for timestamps if not exists
+          if (!(ClaudeAgentRunner as any).lastApiCallTimestamps) {
+            (ClaudeAgentRunner as any).lastApiCallTimestamps = [];
+          }
+          const timestamps = (ClaudeAgentRunner as any).lastApiCallTimestamps as number[];
+
+          const now = Date.now();
+          // Remove timestamps older than 60 seconds
+          while (timestamps.length > 0 && now - timestamps[0] > 60000) {
+            timestamps.shift();
+          }
+
+          if (timestamps.length >= maxCalls) {
+            // Calculate wait time
+            const waitTime = 60000 - (now - timestamps[0]) + 100; // +100ms for safety
+            if (waitTime > 0) {
+              log(`[ClaudeAgentRunner] Rate limit reached (${maxCalls}/min). Waiting ${waitTime}ms...`);
+              this.sendTraceStep(session.id, {
+                id: uuidv4(),
+                type: 'thinking',
+                status: 'running',
+                title: `Rate limit reached. Waiting ${Math.ceil(waitTime / 1000)}s...`,
+                timestamp: Date.now(),
+              });
+
+              await new Promise(resolve => setTimeout(resolve, waitTime));
+            }
+          }
+
+          timestamps.push(Date.now());
+        }
+      }
+
       let firstMessageReceived = false;
 
       // Create query input based on whether we have images
       const queryInput = hasImages
         ? {
-            // For images: use AsyncIterable format with full message content
-            prompt: (async function* () {
-              // Convert last user message to SDK format with images
-              if (lastUserMessage && lastUserMessage.role === 'user') {
-                // Convert ContentBlock[] to Anthropic SDK's ContentBlockParam[]
-                const sdkContent = lastUserMessage.content.map((block: any) => {
-                  if (block.type === 'text') {
-                    return { type: 'text' as const, text: block.text };
-                  } else if (block.type === 'image') {
-                    return {
-                      type: 'image' as const,
-                      source: {
-                        type: 'base64' as const,
-                        media_type: block.source.media_type,
-                        data: block.source.data,
-                      },
-                    };
-                  }
-                  return block; // fallback for other types
-                });
-
-                yield {
-                  type: 'user' as const,
-                  message: {
-                    role: 'user' as const,
-                    content: sdkContent, // Include all content blocks (text + images)
-                  },
-                  parent_tool_use_id: null,
-                  session_id: session.id,
-                } as any; // Use 'as any' to bypass type checking since SDK types are complex
-              }
-            })(),
-            options: queryOptions,
-          }
-        : {
-            // For text-only: use simple string prompt
-            prompt: contextualPrompt,
-            options: queryOptions,
-          };
-
-      for await (const message of query(queryInput)) {
-        if (!firstMessageReceived) {
-          logTiming('FIRST MESSAGE RECEIVED from SDK');
-          firstMessageReceived = true;
-        }
-        
-        if (controller.signal.aborted) break;
-
-        log('[ClaudeAgentRunner] Message type:', message.type);
-        log('[ClaudeAgentRunner] Full message:', JSON.stringify(message, null, 2));
-
-        if (message.type === 'system' && (message as any).subtype === 'init') {
-          const sdkSessionId = (message as any).session_id;
-          if (sdkSessionId) {
-            this.sdkSessions.set(session.id, sdkSessionId);
-            log('[ClaudeAgentRunner] SDK session initialized:', sdkSessionId);
-            log('[ClaudeAgentRunner] Waiting for API response...');
-          }
-        } else if (message.type === 'assistant') {
-          log('[ClaudeAgentRunner] First assistant response received (API processing complete)');
-          logTiming('assistant response received');
-          // Assistant message - extract content from message.message.content
-          const content = (message as any).message?.content || (message as any).content;
-          log('[ClaudeAgentRunner] Assistant content:', JSON.stringify(content));
-          
-          if (content && Array.isArray(content) && content.length > 0) {
-            // Handle content - could be string or array of blocks
-            let textContent = '';
-            const contentBlocks: ContentBlock[] = [];
-
-            if (typeof content === 'string') {
-              textContent = content;
-              contentBlocks.push({ type: 'text', text: content });
-            } else if (Array.isArray(content)) {
-              for (const block of content) {
+          // For images: use AsyncIterable format with full message content
+          prompt: (async function* () {
+            // Convert last user message to SDK format with images
+            if (lastUserMessage && lastUserMessage.role === 'user') {
+              // Convert ContentBlock[] to Anthropic SDK's ContentBlockParam[]
+              const sdkContent = lastUserMessage.content.map((block: any) => {
                 if (block.type === 'text') {
-                  textContent += block.text;
-                  contentBlocks.push({ type: 'text', text: block.text });
-                } else if (block.type === 'tool_use') {
-                  // Tool call
-                  contentBlocks.push({
-                    type: 'tool_use',
-                    id: block.id,
-                    name: block.name,
-                    input: block.input
-                  });
+                  return { type: 'text' as const, text: block.text };
+                } else if (block.type === 'image') {
+                  return {
+                    type: 'image' as const,
+                    source: {
+                      type: 'base64' as const,
+                      media_type: block.source.media_type,
+                      data: block.source.data,
+                    },
+                  };
+                }
+                return block; // fallback for other types
+              });
 
-                  this.sendTraceStep(session.id, {
-                    id: block.id || uuidv4(),
-                    type: 'tool_call',
-                    status: 'running',
-                    title: `${block.name}`,
-                    toolName: block.name,
-                    toolInput: block.input,
-                    timestamp: Date.now(),
-                  });
+              yield {
+                type: 'user' as const,
+                message: {
+                  role: 'user' as const,
+                  content: sdkContent, // Include all content blocks (text + images)
+                },
+                parent_tool_use_id: null,
+                session_id: session.id,
+              } as any; // Use 'as any' to bypass type checking since SDK types are complex
+            }
+          })(),
+          options: queryOptions,
+        }
+        : {
+          // For text-only: use simple string prompt
+          prompt: contextualPrompt,
+          options: queryOptions,
+        };
+
+      // Validate API credentials before starting
+      if (!process.env.ANTHROPIC_AUTH_TOKEN && !process.env.ANTHROPIC_API_KEY && !process.env.OPENAI_API_KEY) {
+        const errorMsg = 'API Connection Failed: No API Key found. Please configure your API Key in Settings or .env file.';
+        logError('[ClaudeAgentRunner]', errorMsg);
+        this.sendToRenderer({
+          type: 'error',
+          payload: { message: errorMsg },
+        });
+        throw new Error(errorMsg);
+      }
+
+      // Connection timeout to prevent hanging
+      const CONNECTION_TIMEOUT_MS = 60000; // 60s
+      let connectionTimeout = setTimeout(() => {
+        logError(`[ClaudeAgentRunner] API connection timed out after ${CONNECTION_TIMEOUT_MS}ms`);
+        controller.abort();
+        this.sendToRenderer({
+          type: 'error',
+          payload: { message: 'API connection timed out. Please check your internet connection and API key.' },
+        });
+      }, CONNECTION_TIMEOUT_MS);
+
+      try {
+        for await (const message of query(queryInput)) {
+          // Clear timeout on first successful response activity
+          if (connectionTimeout) {
+            clearTimeout(connectionTimeout);
+            connectionTimeout = undefined as any;
+          }
+          if (!firstMessageReceived) {
+            logTiming('FIRST MESSAGE RECEIVED from SDK');
+            firstMessageReceived = true;
+          }
+
+          if (controller.signal.aborted) break;
+
+          log('[ClaudeAgentRunner] Message type:', message.type);
+          log('[ClaudeAgentRunner] Full message:', JSON.stringify(message, null, 2));
+
+          if (message.type === 'system' && (message as any).subtype === 'init') {
+            const sdkSessionId = (message as any).session_id;
+            if (sdkSessionId) {
+              this.sdkSessions.set(session.id, sdkSessionId);
+              log('[ClaudeAgentRunner] SDK session initialized:', sdkSessionId);
+              log('[ClaudeAgentRunner] Waiting for API response...');
+            }
+          } else if (message.type === 'assistant') {
+            log('[ClaudeAgentRunner] First assistant response received (API processing complete)');
+            logTiming('assistant response received');
+            // Assistant message - extract content from message.message.content
+            const content = (message as any).message?.content || (message as any).content;
+            log('[ClaudeAgentRunner] Assistant content:', JSON.stringify(content));
+
+            if (content && Array.isArray(content) && content.length > 0) {
+              // Handle content - could be string or array of blocks
+              let textContent = '';
+              const contentBlocks: ContentBlock[] = [];
+
+              if (typeof content === 'string') {
+                textContent = content;
+                contentBlocks.push({ type: 'text', text: content });
+              } else if (Array.isArray(content)) {
+                for (const block of content) {
+                  if (block.type === 'text') {
+                    textContent += block.text;
+                    contentBlocks.push({ type: 'text', text: block.text });
+                  } else if (block.type === 'tool_use') {
+                    // Tool call
+                    contentBlocks.push({
+                      type: 'tool_use',
+                      id: block.id,
+                      name: block.name,
+                      input: block.input
+                    });
+
+                    this.sendTraceStep(session.id, {
+                      id: block.id || uuidv4(),
+                      type: 'tool_call',
+                      status: 'running',
+                      title: `${block.name}`,
+                      toolName: block.name,
+                      toolInput: block.input,
+                      timestamp: Date.now(),
+                    });
+                  }
                 }
               }
-            }
 
-            // Stream text to UI
-            if (textContent) {
-              const chunks = textContent.match(/.{1,30}/g) || [textContent];
-              for (const chunk of chunks) {
-                if (controller.signal.aborted) break;
-                this.sendPartial(session.id, chunk);
-                await this.delay(12, controller.signal);
+              // Stream text to UI
+              if (textContent) {
+                const chunks = textContent.match(/.{1,30}/g) || [textContent];
+                for (const chunk of chunks) {
+                  if (controller.signal.aborted) break;
+                  this.sendPartial(session.id, chunk);
+                  await this.delay(12, controller.signal);
+                }
+
+                // Clear partial
+                this.sendToRenderer({
+                  type: 'stream.partial',
+                  payload: { sessionId: session.id, delta: '' },
+                });
               }
 
-              // Clear partial
-              this.sendToRenderer({
-                type: 'stream.partial',
-                payload: { sessionId: session.id, delta: '' },
-              });
-            }
-
-            // Send message to UI
-            if (contentBlocks.length > 0) {
-              log('[ClaudeAgentRunner] Sending assistant message with', contentBlocks.length, 'blocks');
-              const assistantMsg: Message = {
-                id: uuidv4(),
-                sessionId: session.id,
-                role: 'assistant',
-                content: contentBlocks,
-                timestamp: Date.now(),
-              };
-              this.sendMessage(session.id, assistantMsg);
-            } else {
-              log('[ClaudeAgentRunner] No content blocks to send!');
-            }
-          }
-        } else if (message.type === 'user') {
-          // Tool results from SDK
-          const content = (message as any).message?.content;
-          
-          if (Array.isArray(content)) {
-            for (const block of content) {
-              if (block.type === 'tool_result') {
-                const isError = block.is_error === true;
-
-                // Update the existing tool_call trace step instead of creating a new one
-                this.sendTraceUpdate(session.id, block.tool_use_id, {
-                  status: isError ? 'error' : 'completed',
-                  toolOutput: typeof block.content === 'string'
-                    ? block.content.slice(0, 800)
-                    : JSON.stringify(block.content).slice(0, 800),
-                });
-
-                // Send tool result message
-                const toolResultMsg: Message = {
+              // Send message to UI
+              if (contentBlocks.length > 0) {
+                log('[ClaudeAgentRunner] Sending assistant message with', contentBlocks.length, 'blocks');
+                const assistantMsg: Message = {
                   id: uuidv4(),
                   sessionId: session.id,
                   role: 'assistant',
-                  content: [{
-                    type: 'tool_result',
-                    toolUseId: block.tool_use_id,
-                    content: typeof block.content === 'string' ? block.content : JSON.stringify(block.content),
-                    isError
-                  }],
+                  content: contentBlocks,
                   timestamp: Date.now(),
                 };
-                this.sendMessage(session.id, toolResultMsg);
+                this.sendMessage(session.id, assistantMsg);
+              } else {
+                log('[ClaudeAgentRunner] No content blocks to send!');
               }
             }
-          }
-        } else if (message.type === 'result') {
-          // Final result
-          log('[ClaudeAgentRunner] Result received');
-        }
-      }
+          } else if (message.type === 'user') {
+            // Tool results from SDK
+            const content = (message as any).message?.content;
 
-      // Complete - update the initial thinking step
-      this.sendTraceUpdate(session.id, thinkingStepId, {
-        status: 'completed',
-        title: 'Task completed',
-      });
+            if (Array.isArray(content)) {
+              for (const block of content) {
+                if (block.type === 'tool_result') {
+                  const isError = block.is_error === true;
+
+                  // Update the existing tool_call trace step instead of creating a new one
+                  this.sendTraceUpdate(session.id, block.tool_use_id, {
+                    status: isError ? 'error' : 'completed',
+                    toolOutput: typeof block.content === 'string'
+                      ? block.content.slice(0, 800)
+                      : JSON.stringify(block.content).slice(0, 800),
+                  });
+
+                  // Send tool result message
+                  const toolResultMsg: Message = {
+                    id: uuidv4(),
+                    sessionId: session.id,
+                    role: 'assistant',
+                    content: [{
+                      type: 'tool_result',
+                      toolUseId: block.tool_use_id,
+                      content: typeof block.content === 'string' ? block.content : JSON.stringify(block.content),
+                      isError
+                    }],
+                    timestamp: Date.now(),
+                  };
+                  this.sendMessage(session.id, toolResultMsg);
+                }
+              }
+            }
+          } else if (message.type === 'result') {
+            // Final result
+            log('[ClaudeAgentRunner] Result received');
+          }
+        }
+
+        // Complete - update the initial thinking step
+        this.sendTraceUpdate(session.id, thinkingStepId, {
+          status: 'completed',
+          title: 'Task completed',
+        });
+
+      } catch (queryError) {
+        // Clear timeout on error
+        if (connectionTimeout) {
+          clearTimeout(connectionTimeout);
+        }
+        throw queryError; // Re-throw to be caught by outer catch
+      }
 
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         log('[ClaudeAgentRunner] Aborted');
       } else {
         logError('[ClaudeAgentRunner] Error:', error);
-        
+
         const errorText = error instanceof Error ? error.message : String(error);
         const errorMsg: Message = {
           id: uuidv4(),
