@@ -45,7 +45,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "electron": "^40.0.0",
-    "electron-builder": "^26.4.0",
+    "electron-builder": "^26.18.0",
     "eslint": "^8.56.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "postcss": "^8.4.49",
@@ -58,7 +58,7 @@
     "vitest": "^4.0.17"
   },
   "overrides": {
-    "tar": "^7.5.3"
+    "tar": "^8.0.2"
   },
   "author": "Open Cowork Team",
   "license": "MIT"
